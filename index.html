@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graduate Certificate Gallery</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .search-filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+
+        button {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(42, 82, 152, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 15px 0;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2a5298;
+        }
+
+        .stat-label {
+            color: #6b7280;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .certificate-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+
+        .certificate-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .certificate-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4em;
+            color: white;
+        }
+
+        .certificate-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .certificate-header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .certificate-header h3 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+
+        .token-id {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .certificate-body {
+            padding: 25px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .info-label {
+            color: #6b7280;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .info-value {
+            color: #111827;
+            font-weight: 500;
+        }
+
+        .grade-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .grade-A { background: #10b981; color: white; }
+        .grade-B { background: #3b82f6; color: white; }
+        .grade-C { background: #f59e0b; color: white; }
+        .grade-D { background: #ef4444; color: white; }
+
+        .owner-address {
+            font-family: monospace;
+            font-size: 0.85em;
+            background: #f3f4f6;
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 15px;
+            color: #6b7280;
+        }
+
+        .spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #2a5298;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 15px;
+        }
+
+        .empty-icon {
+            font-size: 5em;
+            margin-bottom: 20px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 2em;
+            cursor: pointer;
+            color: #6b7280;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2em;
+            }
+
+            .gallery {
+                grid-template-columns: 1fr;
+            }
+
+            .search-filters {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 Graduate Certificate Gallery</h1>
+            <p class="subtitle">NFT-Based Academic Credentials on Blockchain</p>
+        </header>
+
+        <div class="controls">
+            <div class="search-filters">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="🔍 Search by student name..."
+                    onkeyup="handleSearch()"
+                >
+                <select id="programFilter" onchange="applyFilters()">
+                    <option value="">All Programs</option>
+                </select>
+                <select id="yearFilter" onchange="applyFilters()">
+                    <option value="">All Years</option>
+                </select>
+                <select id="gradeFilter" onchange="applyFilters()">
+                    <option value="">All Grades</option>
+                    <option value="A">Grade A</option>
+                    <option value="B">Grade B</option>
+                    <option value="C">Grade C</option>
+                    <option value="D">Grade D</option>
+                </select>
+                <button onclick="loadCertificates()">🔄 Refresh</button>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat">
+                    <div class="stat-value" id="totalCerts">0</div>
+                    <div class="stat-label">Total Certificates</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="displayedCerts">0</div>
+                    <div class="stat-label">Displayed</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="uniquePrograms">0</div>
+                    <div class="stat-label">Programs</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="gallery" class="gallery">
+            <div class="loading">
+                <div class="spinner"></div>
+                <h3>Loading certificates...</h3>
+                <p>Please wait while we fetch data from blockchain</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal" class="modal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        // CONTRACT CONFIGURATION
+        const CONTRACT_ADDRESS = "0xdd04DED88e87Ed5b6614d8cB3c1A2c9A29078Cad";
+        const CONTRACT_ABI = [
+            "function totalSupply() view returns (uint256)",
+            "function getAllCertificatesDetailed() view returns (uint256[] tokenIds, string[] studentNames, string[] programNames, string[] grades, uint256[] graduationYears, address[] owners)",
+            "function getCertificate(uint256 tokenId) view returns (string studentName, string programName, string grade, uint256 graduationYear, uint256 timestamp, address owner)",
+            "function tokenURI(uint256 tokenId) view returns (string)"
+        ];
+
+        let provider, contract;
+        let allCertificates = [];
+        let filteredCertificates = [];
+
+        async function init() {
+            try {
+                // Попробовать использовать MetaMask если доступен
+                if (typeof window.ethereum !== 'undefined') {
+                    provider = new ethers.BrowserProvider(window.ethereum);
+                    console.log('Using MetaMask provider');
+                } else {
+                    // Fallback на публичный RPC (без регистрации)
+                    provider = new ethers.JsonRpcProvider("https://rpc.sepolia.org");
+                    console.log('Using public RPC');
+                }
+                
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+                
+                await loadCertificates();
+            } catch (error) {
+                console.error('Initialization error:', error);
+                showError('Failed to connect to blockchain');
+            }
+        }
+
+        async function loadCertificates() {
+            try {
+                const gallery = document.getElementById('gallery');
+                gallery.innerHTML = `
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <h3>Loading certificates...</h3>
+                    </div>
+                `;
+
+                const data = await contract.getAllCertificatesDetailed();
+                
+                allCertificates = [];
+                for (let i = 0; i < data.tokenIds.length; i++) {
+                    const tokenId = Number(data.tokenIds[i]);
+                    
+                    // Получить tokenURI для загрузки метаданных
+                    // Получить tokenURI для загрузки метаданных
+                    let imageUrl = '🎓'; // Default emoji
+                    try {
+                        const uri = await contract.tokenURI(tokenId);
+                        if (uri) {
+                            // Список IPFS gateways которые обычно работают с CORS
+                            const gateways = [
+                                'https://nftstorage.link/ipfs/',
+                                'https://dweb.link/ipfs/',
+                                'https://w3s.link/ipfs/',
+                                'https://cloudflare-ipfs.com/ipfs/'
+                            ];
+                            
+                            // Пробуем разные gateways последовательно
+                            for (const gateway of gateways) {
+                                try {
+                                    const httpUrl = uri.replace('ipfs://', gateway);
+                                    
+                                    const controller = new AbortController();
+                                    const timeoutId = setTimeout(() => controller.abort(), 3000);
+                                    
+                                    const response = await fetch(httpUrl, { 
+                                        signal: controller.signal
+                                    });
+                                    clearTimeout(timeoutId);
+                                    
+                                    if (response.ok) {
+                                        const metadata = await response.json();
+                                        
+                                        if (metadata.image) {
+                                            imageUrl = metadata.image.replace('ipfs://', gateway);
+                                        }
+                                        break; // Успешно загрузили, выходим из цикла
+                                    }
+                                } catch (e) {
+                                    // Пробуем следующий gateway
+                                    continue;
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.log('Could not load image for token', tokenId, e.message);
+                    }
+                    
+                    allCertificates.push({
+                        tokenId: tokenId,
+                        studentName: data.studentNames[i],
+                        programName: data.programNames[i],
+                        grade: data.grades[i],
+                        year: Number(data.graduationYears[i]),
+                        owner: data.owners[i],
+                        image: imageUrl
+                    });
+                }
+
+                filteredCertificates = [...allCertificates];
+                
+                updateFilters();
+                updateStats();
+                displayCertificates();
+
+            } catch (error) {
+                console.error('Loading error:', error);
+                showError('Failed to load certificates');
+            }
+        }
+
+        function updateFilters() {
+            // Update program filter
+            const programs = [...new Set(allCertificates.map(c => c.programName))];
+            const programFilter = document.getElementById('programFilter');
+            programFilter.innerHTML = '<option value="">All Programs</option>';
+            programs.forEach(program => {
+                programFilter.innerHTML += `<option value="${program}">${program}</option>`;
+            });
+
+            // Update year filter
+            const years = [...new Set(allCertificates.map(c => c.year))].sort((a, b) => b - a);
+            const yearFilter = document.getElementById('yearFilter');
+            yearFilter.innerHTML = '<option value="">All Years</option>';
+            years.forEach(year => {
+                yearFilter.innerHTML += `<option value="${year}">${year}</option>`;
+            });
+        }
+
+        function applyFilters() {
+            const programFilter = document.getElementById('programFilter').value;
+            const yearFilter = document.getElementById('yearFilter').value;
+            const gradeFilter = document.getElementById('gradeFilter').value;
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+
+            filteredCertificates = allCertificates.filter(cert => {
+                const matchProgram = !programFilter || cert.programName === programFilter;
+                const matchYear = !yearFilter || cert.year == yearFilter;
+                const matchGrade = !gradeFilter || cert.grade === gradeFilter;
+                const matchSearch = !searchTerm || cert.studentName.toLowerCase().includes(searchTerm);
+                
+                return matchProgram && matchYear && matchGrade && matchSearch;
+            });
+
+            updateStats();
+            displayCertificates();
+        }
+
+        function handleSearch() {
+            applyFilters();
+        }
+
+        function updateStats() {
+            document.getElementById('totalCerts').textContent = allCertificates.length;
+            document.getElementById('displayedCerts').textContent = filteredCertificates.length;
+            
+            const uniquePrograms = new Set(allCertificates.map(c => c.programName));
+            document.getElementById('uniquePrograms').textContent = uniquePrograms.size;
+        }
+
+        function displayCertificates() {
+            const gallery = document.getElementById('gallery');
+            
+            if (filteredCertificates.length === 0) {
+                gallery.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <h2>No certificates found</h2>
+                        <p>Try adjusting your filters or search term</p>
+                    </div>
+                `;
+                return;
+            }
+
+            gallery.innerHTML = filteredCertificates.map(cert => `
+                <div class="certificate-card" onclick="showDetails(${cert.tokenId})">
+                    <div class="certificate-image">
+                        ${cert.image.startsWith('http') 
+                            ? `<img src="${cert.image}" alt="${cert.studentName}" onerror="this.parentElement.innerHTML='🎓'">`
+                            : cert.image
+                        }
+                    </div>
+                    <div class="certificate-header">
+                        <h3>${cert.studentName}</h3>
+                        <div class="token-id">Certificate #${cert.tokenId}</div>
+                    </div>
+                    <div class="certificate-body">
+                        <div class="info-row">
+                            <span class="info-label">Program</span>
+                            <span class="info-value">${cert.programName}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Grade</span>
+                            <span class="grade-badge grade-${cert.grade}">${cert.grade}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Year</span>
+                            <span class="info-value">${cert.year}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Owner</span>
+                            <span class="owner-address">${cert.owner.slice(0, 6)}...${cert.owner.slice(-4)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function showDetails(tokenId) {
+            try {
+                const cert = filteredCertificates.find(c => c.tokenId === tokenId);
+                
+                document.getElementById('modalBody').innerHTML = `
+                    <h2 style="margin-bottom: 20px; color: #2a5298;">Certificate Details</h2>
+                    <div style="background: #f9fafb; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                        <h3 style="font-size: 1.8em; margin-bottom: 15px;">${cert.studentName}</h3>
+                        <div class="grade-badge grade-${cert.grade}" style="margin-bottom: 15px;">Grade: ${cert.grade}</div>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Token ID</span>
+                        <span class="info-value">#${cert.tokenId}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Program</span>
+                        <span class="info-value">${cert.programName}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Graduation Year</span>
+                        <span class="info-value">${cert.year}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Owner Address</span>
+                        <span class="owner-address" style="word-break: break-all;">${cert.owner}</span>
+                    </div>
+                    <button onclick="window.open('https://testnets.opensea.io/assets/sepolia/${CONTRACT_ADDRESS}/${tokenId}', '_blank')" style="width: 100%; margin-top: 20px;">
+                        View on OpenSea
+                    </button>
+                `;
+                
+                document.getElementById('modal').classList.add('active');
+            } catch (error) {
+                console.error('Error showing details:', error);
+            }
+        }
+
+        function closeModal(event) {
+            if (!event || event.target.id === 'modal') {
+                document.getElementById('modal').classList.remove('active');
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('gallery').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">⚠️</div>
+                    <h2>Error</h2>
+                    <p>${message}</p>
+                    <button onclick="loadCertificates()" style="margin-top: 20px;">Try Again</button>
+                </div>
+            `;
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
